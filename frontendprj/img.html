@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Responsive Image Gallery</title>
+    <style>
+        /* --- CSS RESET & VARIABLES --- */
+        :root {
+            --primary-color: #ff4757;
+            --dark-bg: #2f3542;
+            --light-text: #f1f2f6;
+            --overlay: rgba(0, 0, 0, 0.7);
+            --transition: all 0.3s ease-in-out;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #dfe4ea;
+            color: #2f3542;
+            padding-bottom: 50px;
+        }
+
+        h1 {
+            text-align: center;
+            margin: 40px 0 20px;
+            font-size: 2.5rem;
+            color: var(--dark-bg);
+        }
+
+        /* --- FILTER BUTTONS --- */
+        .filter-container {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin-bottom: 40px;
+            flex-wrap: wrap;
+        }
+
+        .filter-btn {
+            padding: 10px 25px;
+            border: 2px solid var(--dark-bg);
+            background: transparent;
+            cursor: pointer;
+            font-weight: 600;
+            border-radius: 30px;
+            transition: var(--transition);
+        }
+
+        .filter-btn:hover,
+        .filter-btn.active {
+            background-color: var(--dark-bg);
+            color: white;
+            transform: translateY(-3px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+        }
+
+        /* --- GALLERY GRID --- */
+        .gallery-container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 20px;
+            display: grid;
+            /* Auto-fit creates responsive columns automatically */
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 20px;
+        }
+
+        .gallery-item {
+            position: relative;
+            overflow: hidden;
+            border-radius: 10px;
+            cursor: pointer;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+            height: 300px; /* Fixed height for uniformity */
+        }
+
+        .gallery-item img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transition: transform 0.5s ease;
+        }
+
+        /* Hover Effects */
+        .gallery-item:hover img {
+            transform: scale(1.1);
+        }
+
+        .gallery-item .overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: var(--overlay);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            opacity: 0;
+            transition: var(--transition);
+        }
+
+        .gallery-item:hover .overlay {
+            opacity: 1;
+        }
+
+        .overlay-text {
+            color: white;
+            font-size: 1.2rem;
+            font-weight: bold;
+            border: 2px solid white;
+            padding: 8px 20px;
+            border-radius: 20px;
+        }
+
+        /* Hide class for filtering */
+        .gallery-item.hide {
+            display: none;
+        }
+
+        /* Animation for filtering */
+        .gallery-item.show {
+            animation: fadeIn 0.5s ease forwards;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: scale(0.9); }
+            to { opacity: 1; transform: scale(1); }
+        }
+
+        /* --- LIGHTBOX MODAL --- */
+        .lightbox {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.95);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s ease;
+        }
+
+        .lightbox.active {
+            opacity: 1;
+            pointer-events: all;
+        }
+
+        .lightbox-content {
+            max-width: 90%;
+            max-height: 85vh;
+            box-shadow: 0 0 20px rgba(0,0,0,0.5);
+            border-radius: 5px;
+        }
+
+        .lightbox-caption {
+            position: absolute;
+            bottom: 20px;
+            color: white;
+            font-size: 1.2rem;
+            text-align: center;
+            width: 100%;
+        }
+
+        /* Lightbox Controls */
+        .lb-close, .lb-prev, .lb-next {
+            position: absolute;
+            color: white;
+            font-size: 3rem;
+            cursor: pointer;
+            background: none;
+            border: none;
+            padding: 10px;
+            transition: 0.2s;
+            user-select: none;
+        }
+
+        .lb-close { top: 20px; right: 30px; font-size: 4rem; line-height: 0.5; }
+        .lb-prev { left: 20px; top: 50%; transform: translateY(-50%); }
+        .lb-next { right: 20px; top: 50%; transform: translateY(-50%); }
+
+        .lb-close:hover, .lb-prev:hover, .lb-next:hover {
+            color: var(--primary-color);
+            transform: scale(1.1) translateY(-50%); /* Keep vertical centering */
+        }
+        
+        .lb-close:hover { transform: scale(1.1); }
+
+    </style>
+</head>
+<body>
+
+    <h1>Photo Gallery</h1>
+
+    <!-- Filter Controls -->
+    <div class="filter-container">
+        <button class="filter-btn active" data-filter="all">All Photos</button>
+        <button class="filter-btn" data-filter="nature">Nature</button>
+        <button class="filter-btn" data-filter="city">City</button>
+        <button class="filter-btn" data-filter="people">People</button>
+    </div>
+
+    <!-- Gallery Grid -->
+    <div class="gallery-container">
+        <!-- Category: Nature -->
+        <div class="gallery-item" data-category="nature">
+            <img src="https://picsum.photos/id/10/800/600" alt="Nature Forest">
+            <div class="overlay"><span class="overlay-text">View</span></div>
+        </div>
+        <div class="gallery-item" data-category="nature">
+            <img src="https://picsum.photos/id/28/800/600" alt="Nature Path">
+            <div class="overlay"><span class="overlay-text">View</span></div>
+        </div>
+        <div class="gallery-item" data-category="nature">
+            <img src="https://picsum.photos/id/29/800/600" alt="Mountains">
+            <div class="overlay"><span class="overlay-text">View</span></div>
+        </div>
+
+        <!-- Category: City -->
+        <div class="gallery-item" data-category="city">
+            <img src="https://picsum.photos/id/177/800/600" alt="City Street">
+            <div class="overlay"><span class="overlay-text">View</span></div>
+        </div>
+        <div class="gallery-item" data-category="city">
+            <img src="https://picsum.photos/id/176/800/600" alt="Skyscraper">
+            <div class="overlay"><span class="overlay-text">View</span></div>
+        </div>
+        <div class="gallery-item" data-category="city">
+            <img src="https://picsum.photos/id/189/800/600" alt="Urban Life">
+            <div class="overlay"><span class="overlay-text">View</span></div>
+        </div>
+
+        <!-- Category: People -->
+        <div class="gallery-item" data-category="people">
+            <img src="https://picsum.photos/id/64/800/600" alt="Portrait">
+            <div class="overlay"><span class="overlay-text">View</span></div>
+        </div>
+        <div class="gallery-item" data-category="people">
+            <img src="https://picsum.photos/id/91/800/600" alt="Person">
+            <div class="overlay"><span class="overlay-text">View</span></div>
+        </div>
+        <div class="gallery-item" data-category="people">
+            <img src="https://picsum.photos/id/60/800/600" alt="Working">
+            <div class="overlay"><span class="overlay-text">View</span></div>
+        </div>
+    </div>
+
+    <!-- Lightbox Modal -->
+    <div class="lightbox" id="lightbox">
+        <button class="lb-close" id="lb-close">&times;</button>
+        <button class="lb-prev" id="lb-prev">&#10094;</button>
+        <button class="lb-next" id="lb-next">&#10095;</button>
+        <img src="" alt="" class="lightbox-content" id="lightbox-img">
+        <div class="lightbox-caption" id="lightbox-caption"></div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            
+            /* --- DATA & VARIABLES --- */
+            const filterBtns = document.querySelectorAll('.filter-btn');
+            const galleryItems = document.querySelectorAll('.gallery-item');
+            const lightbox = document.getElementById('lightbox');
+            const lightboxImg = document.getElementById('lightbox-img');
+            const lightboxCaption = document.getElementById('lightbox-caption');
+            const lbClose = document.getElementById('lb-close');
+            const lbPrev = document.getElementById('lb-prev');
+            const lbNext = document.getElementById('lb-next');
+            
+            let currentIndex = 0;
+            let visibleImages = []; // Stores currently visible items based on filter
+
+            /* --- FILTER FUNCTIONALITY --- */
+            filterBtns.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    // Remove active class from all buttons
+                    filterBtns.forEach(b => b.classList.remove('active'));
+                    // Add active class to clicked button
+                    btn.classList.add('active');
+
+                    const filterValue = btn.getAttribute('data-filter');
+
+                    galleryItems.forEach(item => {
+                        if (filterValue === 'all' || item.getAttribute('data-category') === filterValue) {
+                            item.classList.remove('hide');
+                            item.classList.add('show');
+                        } else {
+                            item.classList.add('hide');
+                            item.classList.remove('show');
+                        }
+                    });
+                });
+            });
+
+           
